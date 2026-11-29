@@ -11,10 +11,9 @@ import '../data/groups_repository.dart';
 import 'group_widgets.dart';
 import 'invite_share.dart';
 
-/// Layar grup (untuk Fase 2 berisi "C4 · Info grup" di Figma).
-/// Tab Chat / Tugas / File ditambahkan di fase berikutnya.
-class GroupScreen extends ConsumerWidget {
-  const GroupScreen({super.key, required this.groupId});
+/// Layar "C4 · Info grup" di Figma: anggota, kode undangan, kelola grup.
+class GroupInfoScreen extends ConsumerWidget {
+  const GroupInfoScreen({super.key, required this.groupId});
 
   final String groupId;
 
@@ -178,7 +177,7 @@ class _GroupViewState extends ConsumerState<_GroupView> {
           child: AppTopBar(
             title: g.name,
             subtitle: '${g.memberCount} anggota',
-            onBack: () => context.canPop() ? context.pop() : context.go('/'),
+            onBack: () => context.canPop() ? context.pop() : context.go('/groups/${g.id}'),
             actions: [
               CircleIconButton(icon: Icons.person_add_alt_outlined, tooltip: 'Undang anggota', onPressed: () => context.push('/groups/${g.id}/invite')),
             ],
@@ -275,7 +274,7 @@ class _GroupViewState extends ConsumerState<_GroupView> {
                       Icon(Icons.forum_outlined, color: c.primary),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text('Chat, tugas, dan file grup hadir di Fase 3 & 4.', style: AppText.caption.copyWith(color: c.primary)),
+                        child: Text('Chat dan file grup hadir di Fase 4.', style: AppText.caption.copyWith(color: c.primary)),
                       ),
                     ],
                   ),

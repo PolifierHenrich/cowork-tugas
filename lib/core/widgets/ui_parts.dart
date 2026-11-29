@@ -127,7 +127,12 @@ class AppTextField extends StatelessWidget {
     this.suffix,
     this.textCapitalization = TextCapitalization.none,
     this.helper,
+    this.maxLines = 1,
+    this.minLines,
   });
+
+  final int? maxLines;
+  final int? minLines;
 
   final String label;
   final TextEditingController? controller;
@@ -160,6 +165,8 @@ class AppTextField extends StatelessWidget {
           validator: validator,
           onFieldSubmitted: onSubmitted,
           textCapitalization: textCapitalization,
+          maxLines: obscureText ? 1 : maxLines,
+          minLines: minLines,
           style: AppText.body.copyWith(color: c.textPrimary),
           decoration: InputDecoration(
             hintText: hint,

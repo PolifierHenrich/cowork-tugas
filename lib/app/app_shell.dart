@@ -1,7 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/widgets/ui.dart';
+import '../features/groups/data/groups_repository.dart';
+import '../features/groups/presentation/group_widgets.dart';
 
 /// Kerangka utama dengan navigasi bawah 4 tab + tombol "+" di tengah.
 class AppShell extends StatelessWidget {
@@ -38,13 +42,55 @@ class AppShell extends StatelessWidget {
                 item(Icons.qr_code_scanner_rounded, 'Gabung grup', 'Pakai kode undangan atau scan QR', c.sky, c.skyBg,
                     () => context.push('/groups/join')),
                 item(Icons.add_task_rounded, 'Tugas baru', 'Buat tugas di salah satu grupmu', c.done, c.doneBg,
-                    () => showMessage(context, 'Tugas hadir di Fase 3')),
+                    () => _pickGroupForTask(context)),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  /// "Tugas baru" dari tombol +: pilih grupnya dulu (langsung kalau hanya punya 1 grup).
+  Future<void> _pickGroupForTask(BuildContext context) async {
+    final c = context.colors;
+    final groups = await ProviderScope.containerOf(context, listen: false).read(myGroupsProvider.future);
+    if (!context.mounted) return;
+    if (groups.isEmpty) {
+      showMessage(context, 'Buat atau gabung grup dulu untuk membuat tugas');
+      return;
+    }
+    if (groups.length == 1) {
+      context.push('/groups/${groups.first.id}/tasks/new');
+      return;
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: c.bgCard,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl))),
+      builder: (s) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text('Tugas untuk grup mana?', style: AppText.h2.copyWith(color: c.textPrimary)),
+            ),
+            for (final g in groups)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                leading: GroupTile(name: g.name, color: g.color, size: 40),
+                title: Text(g.name, style: AppText.bodyMedium.copyWith(color: c.textPrimary)),
+                onTap: () => Navigator.of(s).pop(g.id),
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && context.mounted) context.push('/groups/$picked/tasks/new');
   }
 
   @override

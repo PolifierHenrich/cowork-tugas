@@ -10,11 +10,15 @@ import '../features/auth/presentation/profile_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/verify_phone_screen.dart';
 import '../features/groups/presentation/create_group_screen.dart';
+import '../features/groups/presentation/group_room_screen.dart';
 import '../features/groups/presentation/group_screen.dart';
 import '../features/groups/presentation/invite_screen.dart';
 import '../features/groups/presentation/join_group_screen.dart';
 import '../features/groups/presentation/scan_qr_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/tasks/presentation/create_task_screen.dart';
+import '../features/tasks/presentation/my_tasks_screen.dart';
+import '../features/tasks/presentation/task_detail_screen.dart';
 import 'app_shell.dart';
 
 const _guestRoutes = {'/login', '/register'};
@@ -59,11 +63,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/groups/scan', builder: (context, state) => const ScanQrScreen()),
       GoRoute(
         path: '/groups/:id',
-        builder: (context, state) => GroupScreen(groupId: state.pathParameters['id']!),
+        builder: (context, state) => GroupRoomScreen(groupId: state.pathParameters['id']!),
         routes: [
+          GoRoute(path: 'info', builder: (context, state) => GroupInfoScreen(groupId: state.pathParameters['id']!)),
           GoRoute(path: 'invite', builder: (context, state) => InviteScreen(groupId: state.pathParameters['id']!)),
+          GoRoute(path: 'tasks/new', builder: (context, state) => CreateTaskScreen(groupId: state.pathParameters['id']!)),
         ],
       ),
+      GoRoute(path: '/task/:id', builder: (context, state) => TaskDetailScreen(taskId: state.pathParameters['id']!)),
       // Deep link undangan: coworktugas://app/join/KODE
       GoRoute(path: '/join/:code', redirect: (context, state) => '/groups/join?code=${state.pathParameters['code']}'),
       // Empat tab utama dengan navigasi bawah.
@@ -72,14 +79,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/', builder: (context, state) => const HomeScreen())]),
           StatefulShellBranch(routes: [
-            GoRoute(
-              path: '/tasks',
-              builder: (context, state) => const ComingSoonScreen(
-                title: 'Tugas saya',
-                icon: Icons.checklist_rounded,
-                message: 'Semua tugas dari semua grupmu, diurutkan dari deadline terdekat. Hadir di Fase 3.',
-              ),
-            ),
+            GoRoute(path: '/tasks', builder: (context, state) => const MyTasksScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(

@@ -8,6 +8,10 @@ import '../../auth/data/profile_repository.dart';
 import '../../groups/data/group_models.dart';
 import '../../groups/data/groups_repository.dart';
 import '../../groups/presentation/group_widgets.dart';
+import '../../tasks/data/task_models.dart';
+import '../../tasks/data/tasks_repository.dart';
+import '../../tasks/presentation/deadline_highlight.dart';
+import '../../tasks/presentation/task_card.dart';
 
 /// Beranda: undangan masuk + daftar grup. Kosong → layar "B5 · Beranda (kosong)".
 class HomeScreen extends ConsumerStatefulWidget {
@@ -53,6 +57,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final profile = ref.watch(myProfileProvider).value;
     final groups = ref.watch(myGroupsProvider);
     final invites = ref.watch(myInvitesProvider).value ?? const <GroupInvite>[];
+    final activeTasks = (ref.watch(myTasksProvider).value ?? const <Task>[]).where((t) => !t.isDone).toList();
+    final highlight = activeTasks.where((t) => t.deadline != null).firstOrNull ?? activeTasks.firstOrNull;
+    final otherTasks = activeTasks.where((t) => t != highlight).take(3).toList();
 
     final header = Row(
       children: [
@@ -87,6 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           AsyncData(:final value) => RefreshIndicator(
               onRefresh: () async {
                 refreshGroups(ref);
+                ref.invalidate(myTasksProvider);
                 await ref.read(myGroupsProvider.future);
               },
               child: ListView(
@@ -107,6 +115,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       const SizedBox(height: 10),
                     ],
                   ],
+                  if (highlight != null) ...[
+                    const SizedBox(height: 20),
+                    DeadlineHighlight(task: highlight, onTap: () => context.push('/task/${highlight.id}')),
+                  ],
                   const SizedBox(height: 24),
                   SectionHeader('Grup kamu', action: 'Gabung grup', onAction: () => context.push('/groups/join')),
                   const SizedBox(height: 8),
@@ -117,22 +129,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     GroupCard(group: g, onTap: () => context.push('/groups/${g.id}')),
                     const SizedBox(height: 10),
                   ],
-                  const SizedBox(height: 12),
-                  AppCard(
-                    color: c.primarySoft,
-                    child: Row(
-                      children: [
-                        Icon(Icons.checklist_rounded, color: c.primary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Tugas, chat, dan deadline grup akan tampil di sini mulai Fase 3.',
-                            style: AppText.caption.copyWith(color: c.primary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  if (otherTasks.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    SectionHeader('Tugas aktif', action: 'Lihat semua', onAction: () => context.go('/tasks')),
+                    const SizedBox(height: 8),
+                    for (final t in otherTasks) ...[
+                      TaskCard(task: t, onTap: () => context.push('/task/${t.id}')),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
                 ],
               ),
             ),
