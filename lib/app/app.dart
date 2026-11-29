@@ -13,7 +13,7 @@ class CoworkTugasApp extends ConsumerWidget {
       title: 'Cowork Tugas',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.light, // mode gelap menyusul setelah desainnya dibuat di Figma
       routerConfig: ref.watch(routerProvider),
     );
   }

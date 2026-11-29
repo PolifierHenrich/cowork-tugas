@@ -1,13 +1,13 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/phone.dart';
-import '../../../core/widgets/show_message.dart';
+import '../../../core/widgets/ui.dart';
 import '../data/auth_error.dart';
 import '../data/auth_repository.dart';
 
-/// Dua langkah: (1) masukkan nomor HP → kirim kode, (2) masukkan kode OTP.
+/// Layar "A3 · Verifikasi nomor HP" di Figma.
+/// Dua langkah: (1) masukkan nomor HP → kirim kode, (2) masukkan 6 digit kode OTP.
 class VerifyPhoneScreen extends ConsumerStatefulWidget {
   const VerifyPhoneScreen({super.key});
 
@@ -64,90 +64,103 @@ class _VerifyPhoneScreenState extends ConsumerState<VerifyPhoneScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.colors;
     final codeSent = _sentTo != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verifikasi nomor HP'),
-        actions: [
-          TextButton(
-            onPressed: _loading ? null : () => ref.read(authRepositoryProvider).signOut(),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                codeSent
-                    ? 'Masukkan 6 angka kode yang dikirim ke $_sentTo'
-                    : 'Nomor HP dipakai agar teman bisa menemukan dan mengundangmu '
-                        'dari kontak mereka.',
+              AppTopBar(
+                title: 'Verifikasi',
+                actions: [
+                  TextButton(
+                    onPressed: _loading ? null : () => ref.read(authRepositoryProvider).signOut(),
+                    child: const Text('Keluar'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              if (!codeSent) ...[
-                TextField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  onSubmitted: (_) => _sendCode(),
-                  decoration: const InputDecoration(
-                    labelText: 'Nomor HP',
-                    hintText: '0812 3456 7890',
-                    border: OutlineInputBorder(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconTile(icon: Icons.phone_iphone_rounded, size: 72, radius: 24),
+                      const SizedBox(height: 16),
+                      Text(
+                        codeSent ? 'Masukkan kode verifikasi' : 'Verifikasi nomor HP',
+                        style: AppText.h1.copyWith(color: c.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        codeSent
+                            ? 'Kode 6 digit sudah dikirim lewat SMS ke $_sentTo'
+                            : 'Nomor HP dipakai agar teman bisa menemukan dan mengundangmu dari kontak mereka.',
+                        style: AppText.body.copyWith(color: c.textSecondary),
+                      ),
+                      const SizedBox(height: 24),
+                      if (!codeSent)
+                        AppTextField(
+                          label: 'Nomor HP',
+                          controller: _phone,
+                          hint: '0812 3456 7890',
+                          icon: Icons.phone_outlined,
+                          keyboardType: TextInputType.phone,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                          onSubmitted: (_) => _sendCode(),
+                        )
+                      else ...[
+                        CodeInput(controller: _code, length: 6, onCompleted: (_) => _verify()),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            TextButton(
+                              onPressed: _loading ? null : _sendCode,
+                              child: Text('Kirim ulang kode', style: AppText.caption.copyWith(color: c.primary)),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: _loading
+                                  ? null
+                                  : () => setState(() {
+                                        _sentTo = null;
+                                        _code.clear();
+                                      }),
+                              child: Text('Ganti nomor', style: AppText.caption.copyWith(color: c.primary)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _loading ? null : _sendCode,
-                  child: const Text('Kirim kode'),
-                ),
-              ] else ...[
-                TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  maxLength: 6,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  onSubmitted: (_) => _verify(),
-                  decoration: const InputDecoration(
-                    labelText: 'Kode verifikasi',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _loading ? null : _verify,
-                  child: const Text('Verifikasi'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(color: c.primarySoft, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Row(
                   children: [
-                    TextButton(
-                      onPressed: _loading
-                          ? null
-                          : () => setState(() {
-                                _sentTo = null;
-                                _code.clear();
-                              }),
-                      child: const Text('Ganti nomor'),
-                    ),
-                    TextButton(
-                      onPressed: _loading ? null : _sendCode,
-                      child: const Text('Kirim ulang kode'),
+                    Icon(Icons.lock_outline_rounded, size: 18, color: c.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Nomor HP-mu hanya dipakai agar teman bisa menemukanmu dari kontak.',
+                        style: AppText.caption.copyWith(color: c.primary),
+                      ),
                     ),
                   ],
                 ),
-              ],
-              if (_loading) ...[
-                const SizedBox(height: 24),
-                const Center(child: CircularProgressIndicator()),
-              ],
+              ),
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: codeSent ? 'Verifikasi' : 'Kirim kode',
+                loading: _loading,
+                onPressed: codeSent ? _verify : _sendCode,
+              ),
             ],
           ),
         ),
