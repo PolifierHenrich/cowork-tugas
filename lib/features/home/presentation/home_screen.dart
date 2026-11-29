@@ -2,50 +2,211 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/ui.dart';
+import '../../auth/data/auth_error.dart';
 import '../../auth/data/profile_repository.dart';
+import '../../groups/data/group_models.dart';
+import '../../groups/data/groups_repository.dart';
+import '../../groups/presentation/group_widgets.dart';
 
-/// Halaman utama. Daftar grup dan chat akan mengisi halaman ini di Fase 2.
-class HomeScreen extends ConsumerWidget {
+/// Beranda: undangan masuk + daftar grup. Kosong → layar "B5 · Beranda (kosong)".
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(myProfileProvider);
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cowork Tugas'),
-        actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.push('/profile'),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  String? _busyInvite;
+
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 11) return 'Selamat pagi,';
+    if (h < 15) return 'Selamat siang,';
+    if (h < 18) return 'Selamat sore,';
+    return 'Selamat malam,';
+  }
+
+  Future<void> _respond(GroupInvite invite, bool accept) async {
+    setState(() => _busyInvite = invite.id);
+    try {
+      await ref.read(groupsRepositoryProvider).respondInvite(invite.id, accept: accept);
+      refreshGroups(ref);
+      if (!mounted) return;
+      if (accept) {
+        showMessage(context, 'Kamu bergabung ke ${invite.groupName}');
+        context.push('/groups/${invite.groupId}');
+      } else {
+        showMessage(context, 'Undangan ditolak');
+      }
+    } catch (e) {
+      if (mounted) showMessage(context, authErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busyInvite = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final profile = ref.watch(myProfileProvider).value;
+    final groups = ref.watch(myGroupsProvider);
+    final invites = ref.watch(myInvitesProvider).value ?? const <GroupInvite>[];
+
+    final header = Row(
+      children: [
+        AppAvatar(name: profile?.name ?? '…', seed: profile?.id, size: 48),
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.groups_outlined, size: 64),
-              const SizedBox(height: 16),
-              Text(
-                switch (profile) {
-                  AsyncData(:final value) => 'Halo, ${value.name}!',
-                  AsyncError() => 'Halo!',
-                  _ => 'Memuat…',
-                },
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Belum ada grup. Fitur buat dan gabung grup hadir di Fase 2.',
-                textAlign: TextAlign.center,
-              ),
+              Text(_greeting(), style: AppText.caption.copyWith(color: c.textSecondary)),
+              Text(profile?.name ?? '…', style: AppText.h2.copyWith(color: c.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
           ),
+        ),
+        CircleIconButton(
+          icon: Icons.notifications_none_rounded,
+          tooltip: 'Notifikasi',
+          showDot: invites.isNotEmpty,
+          onPressed: () => showMessage(context, 'Notifikasi hadir di Fase 5'),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        child: switch (groups) {
+          AsyncError(:final error) => _ErrorView(message: authErrorMessage(error), onRetry: () => refreshGroups(ref)),
+          AsyncData(:final value) when value.isEmpty && invites.isEmpty => Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, const Expanded(child: _EmptyState())]),
+            ),
+          AsyncData(:final value) => RefreshIndicator(
+              onRefresh: () async {
+                refreshGroups(ref);
+                await ref.read(myGroupsProvider.future);
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                children: [
+                  header,
+                  if (invites.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    SectionHeader('Undangan untukmu (${invites.length})'),
+                    const SizedBox(height: 8),
+                    for (final inv in invites) ...[
+                      InviteCard(
+                        invite: inv,
+                        busy: _busyInvite == inv.id,
+                        onAccept: () => _respond(inv, true),
+                        onDecline: () => _respond(inv, false),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                  const SizedBox(height: 24),
+                  SectionHeader('Grup kamu', action: 'Gabung grup', onAction: () => context.push('/groups/join')),
+                  const SizedBox(height: 8),
+                  if (value.isEmpty)
+                    Text('Kamu belum punya grup. Terima undangan di atas atau buat grup baru.',
+                        style: AppText.body.copyWith(color: c.textSecondary)),
+                  for (final g in value) ...[
+                    GroupCard(group: g, onTap: () => context.push('/groups/${g.id}')),
+                    const SizedBox(height: 10),
+                  ],
+                  const SizedBox(height: 12),
+                  AppCard(
+                    color: c.primarySoft,
+                    child: Row(
+                      children: [
+                        Icon(Icons.checklist_rounded, color: c.primary),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Tugas, chat, dan deadline grup akan tampil di sini mulai Fase 3.',
+                            style: AppText.caption.copyWith(color: c.primary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Spacer(),
+        Center(
+          child: SizedBox(
+            width: 240,
+            height: 190,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 35,
+                  top: 10,
+                  child: Container(width: 170, height: 170, decoration: BoxDecoration(color: c.primarySoft, shape: BoxShape.circle)),
+                ),
+                Positioned(left: 80, top: 55, child: IconTile(icon: Icons.groups_rounded, size: 80, radius: 26, background: c.primary, foreground: c.onPrimary)),
+                Positioned(left: 6, top: 120, child: IconTile(icon: Icons.checklist_rounded, size: 44, radius: 14, background: c.doneBg, foreground: c.done)),
+                Positioned(left: 190, top: 18, child: IconTile(icon: Icons.chat_bubble_outline_rounded, size: 44, radius: 14, background: c.skyBg, foreground: c.sky)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text('Belum ada grup', textAlign: TextAlign.center, style: AppText.h1.copyWith(color: c.textPrimary)),
+        const SizedBox(height: 8),
+        Text(
+          'Buat grup untuk tugas kelompokmu, atau gabung lewat kode undangan dari teman.',
+          textAlign: TextAlign.center,
+          style: AppText.body.copyWith(color: c.textSecondary),
+        ),
+        const Spacer(),
+        PrimaryButton(label: 'Buat grup baru', icon: Icons.group_add_outlined, onPressed: () => context.push('/groups/new')),
+        const SizedBox(height: 12),
+        SoftButton(label: 'Gabung dengan kode', icon: Icons.qr_code_scanner_rounded, onPressed: () => context.push('/groups/join')),
+      ],
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.textSecondary)),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          ],
         ),
       ),
     );

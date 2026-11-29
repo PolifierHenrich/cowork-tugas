@@ -42,7 +42,8 @@ class ProfileRepository {
   }
 
   Future<UserProfile> fetchMyProfile() async {
-    final row = await _client.from('users').select().eq('id', _uid).single();
+    // Email & nomor HP hanya bisa dibaca pemiliknya lewat fungsi my_profile().
+    final row = await _client.rpc('my_profile').single();
     return UserProfile.fromMap(row);
   }
 
