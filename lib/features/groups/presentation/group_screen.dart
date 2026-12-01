@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/data/auth_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../chat/data/chat_repository.dart';
 import '../data/group_models.dart';
 import '../data/groups_repository.dart';
 import 'group_widgets.dart';
@@ -152,6 +153,16 @@ class _GroupViewState extends ConsumerState<_GroupView> {
     );
   }
 
+  Future<void> _openChat(GroupMember m) async {
+    try {
+      final cid = await ref.read(chatRepositoryProvider).openPrivateChat(m.userId);
+      ref.invalidate(conversationsProvider);
+      if (mounted) context.push('/chat/$cid');
+    } catch (e) {
+      if (mounted) showMessage(context, authErrorMessage(e));
+    }
+  }
+
   Future<void> _memberAction(String action, GroupMember m) async {
     final repo = ref.read(groupsRepositoryProvider);
     if (action == 'leader') {
@@ -274,11 +285,13 @@ class _GroupViewState extends ConsumerState<_GroupView> {
                       Icon(Icons.forum_outlined, color: c.primary),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text('Chat dan file grup hadir di Fase 4.', style: AppText.caption.copyWith(color: c.primary)),
+                        child: Text('Ketuk anggota untuk mengirim pesan pribadi.', style: AppText.caption.copyWith(color: c.primary)),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                MediaLinksRow(onTap: () => showMessage(context, 'Media & dokumen hadir di Fase 4b')),
                 const SizedBox(height: 20),
                 SectionHeader('Anggota (${list.length})'),
                 const SizedBox(height: 8),
@@ -291,6 +304,7 @@ class _GroupViewState extends ConsumerState<_GroupView> {
                             for (final m in list)
                               ListTile(
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                                onTap: m.userId == myId ? null : () => _openChat(m),
                                 leading: AppAvatar(name: m.name, seed: m.userId, size: 40),
                                 title: Text(
                                   m.userId == myId ? '${m.name} (kamu)' : m.name,

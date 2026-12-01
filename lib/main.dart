@@ -19,5 +19,10 @@ Future<void> main() async {
     publishableKey: Env.supabasePublishableKey,
   );
 
-  runApp(const ProviderScope(child: CoworkTugasApp()));
+  runApp(ProviderScope(
+    // Riverpod mencoba ulang query yang gagal. Dibatasi 1x supaya error
+    // cepat tampil di layar, bukan loading tanpa akhir.
+    retry: (retryCount, error) => retryCount >= 1 ? null : const Duration(milliseconds: 600),
+    child: const CoworkTugasApp(),
+  ));
 }

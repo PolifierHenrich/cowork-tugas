@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/data/auth_error.dart';
+import '../../auth/data/auth_repository.dart';
+import 'task_actions.dart';
 import '../../groups/presentation/group_room_screen.dart';
 import '../data/task_models.dart';
 import '../data/tasks_repository.dart';
@@ -32,6 +34,7 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
     final revision = active.where((t) => t.revisionCount > 0).length;
     final shown = _tab == 0 ? active : done;
     final groupCount = all.map((t) => t.groupId).toSet().length;
+    final myId = ref.watch(authRepositoryProvider).currentUser?.id;
 
     // Kelompokkan tugas aktif per tanggal deadline.
     final sections = <String, List<Task>>{};
@@ -99,7 +102,11 @@ class _MyTasksScreenState extends ConsumerState<MyTasksScreen> {
                   ),
                 ),
                 for (final t in entry.value) ...[
-                  TaskCard(task: t, onTap: () => context.push('/task/${t.id}')),
+                  TaskCard(
+                    task: t,
+                    onTap: () => context.push('/task/${t.id}'),
+                    onDelete: t.createdById == myId ? () => confirmDeleteTask(context, ref, t) : null,
+                  ),
                   const SizedBox(height: 12),
                 ],
               ],

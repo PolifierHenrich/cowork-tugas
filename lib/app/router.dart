@@ -9,6 +9,9 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/verify_phone_screen.dart';
+import '../features/chat/presentation/chat_list_screen.dart';
+import '../features/chat/presentation/contact_info_screen.dart';
+import '../features/chat/presentation/private_chat_screen.dart';
 import '../features/groups/presentation/create_group_screen.dart';
 import '../features/groups/presentation/group_room_screen.dart';
 import '../features/groups/presentation/group_screen.dart';
@@ -63,7 +66,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/groups/scan', builder: (context, state) => const ScanQrScreen()),
       GoRoute(
         path: '/groups/:id',
-        builder: (context, state) => GroupRoomScreen(groupId: state.pathParameters['id']!),
+        builder: (context, state) => GroupRoomScreen(
+          groupId: state.pathParameters['id']!,
+          initialTab: switch (state.uri.queryParameters['tab']) { 'chat' => 0, 'file' => 2, _ => 1 },
+        ),
         routes: [
           GoRoute(path: 'info', builder: (context, state) => GroupInfoScreen(groupId: state.pathParameters['id']!)),
           GoRoute(path: 'invite', builder: (context, state) => InviteScreen(groupId: state.pathParameters['id']!)),
@@ -71,6 +77,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/task/:id', builder: (context, state) => TaskDetailScreen(taskId: state.pathParameters['id']!)),
+      GoRoute(path: '/chats', builder: (context, state) => const ChatListScreen()),
+      GoRoute(
+        path: '/chat/:id',
+        builder: (context, state) => PrivateChatScreen(conversationId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(path: 'info', builder: (context, state) => ContactInfoScreen(conversationId: state.pathParameters['id']!)),
+        ],
+      ),
       // Deep link undangan: coworktugas://app/join/KODE
       GoRoute(path: '/join/:code', redirect: (context, state) => '/groups/join?code=${state.pathParameters['code']}'),
       // Empat tab utama dengan navigasi bawah.

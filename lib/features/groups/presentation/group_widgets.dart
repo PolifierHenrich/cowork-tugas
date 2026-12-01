@@ -144,6 +144,40 @@ class InviteCard extends StatelessWidget {
   }
 }
 
+/// Baris "Media, tautan, dan dok" seperti di WA (isinya hadir bersama fitur file).
+class MediaLinksRow extends StatelessWidget {
+  const MediaLinksRow({super.key, this.count = 0, this.onTap});
+
+  final int count;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.bgCard,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.perm_media_outlined, color: c.textSecondary),
+              const SizedBox(width: 14),
+              Expanded(child: Text('Media, tautan, dan dok', style: AppText.bodyMedium.copyWith(color: c.textPrimary))),
+              Text('$count', style: AppText.body.copyWith(color: c.textSecondary)),
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.action, this.onAction});
 

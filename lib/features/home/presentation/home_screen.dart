@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/ui.dart';
 import '../../auth/data/auth_error.dart';
 import '../../auth/data/profile_repository.dart';
+import '../../chat/data/chat_repository.dart';
 import '../../groups/data/group_models.dart';
 import '../../groups/data/groups_repository.dart';
 import '../../groups/presentation/group_widgets.dart';
@@ -75,6 +76,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         CircleIconButton(
+          icon: Icons.chat_bubble_outline_rounded,
+          tooltip: 'Pesan',
+          showDot: ref.watch(totalUnreadProvider) > 0,
+          onPressed: () => context.push('/chats'),
+        ),
+        const SizedBox(width: 8),
+        CircleIconButton(
           icon: Icons.notifications_none_rounded,
           tooltip: 'Notifikasi',
           showDot: invites.isNotEmpty,
@@ -95,6 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onRefresh: () async {
                 refreshGroups(ref);
                 ref.invalidate(myTasksProvider);
+                ref.invalidate(conversationsProvider);
                 await ref.read(myGroupsProvider.future);
               },
               child: ListView(

@@ -7,11 +7,14 @@ import '../data/task_models.dart';
 
 /// Kartu ringkasan tugas — komponen "Card/Tugas" di Figma.
 class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task, required this.onTap, this.showGroup = true});
+  const TaskCard({super.key, required this.task, required this.onTap, this.showGroup = true, this.onDelete});
 
   final Task task;
   final VoidCallback onTap;
   final bool showGroup;
+
+  /// Kalau diisi, kartu menampilkan tombol "Hapus" (hanya untuk pembuat / ketua).
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +82,23 @@ class TaskCard extends StatelessWidget {
                   Text('${t.commentCount}', style: AppText.caption.copyWith(color: c.textSecondary)),
                 ],
               ),
+              if (onDelete != null) ...[
+                const SizedBox(height: 8),
+                Divider(color: c.border, height: 1),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: c.revision,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    label: Text('Hapus', style: AppText.caption.copyWith(color: c.revision)),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

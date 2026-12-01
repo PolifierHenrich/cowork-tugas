@@ -241,11 +241,14 @@ class SoftButton extends StatelessWidget {
 
 /// Top bar ala Figma: tombol kembali bulat + judul (+ subjudul) + aksi kanan.
 class AppTopBar extends StatelessWidget {
-  const AppTopBar({super.key, required this.title, this.subtitle, this.onBack, this.actions = const [], this.centerTitle = false});
+  const AppTopBar({super.key, required this.title, this.subtitle, this.onBack, this.onTitleTap, this.actions = const [], this.centerTitle = false});
 
   final String title;
   final String? subtitle;
   final VoidCallback? onBack;
+
+  /// Ketuk judul (misalnya untuk membuka info grup / info kontak, seperti di WA).
+  final VoidCallback? onTitleTap;
   final List<Widget> actions;
   final bool centerTitle;
 
@@ -259,12 +262,17 @@ class AppTopBar extends StatelessWidget {
           const SizedBox(width: 10),
         ],
         Expanded(
-          child: Column(
-            crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppText.title.copyWith(color: c.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (subtitle != null) Text(subtitle!, style: AppText.caption.copyWith(color: c.textSecondary)),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTitleTap,
+            child: Column(
+              crossAxisAlignment: centerTitle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppText.title.copyWith(color: c.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (subtitle != null)
+                  Text(subtitle!, style: AppText.caption.copyWith(color: c.textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
           ),
         ),
         for (final a in actions) ...[const SizedBox(width: 8), a],
